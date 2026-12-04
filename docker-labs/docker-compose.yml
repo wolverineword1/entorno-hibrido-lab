@@ -1,7 +1,0 @@
-﻿version: '3.8'
-services:
-  ubuntu-lab:
-    image: ubuntu:latest
-    container_name: mi_laboratorio_linux
-    tty: true
-    stdin_open: true
