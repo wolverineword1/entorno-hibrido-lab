@@ -1,5 +1,13 @@
-﻿.env
+﻿# Entornos virtuales y dependencias
+venv/
 __pycache__/
 *.pyc
 node_modules/
+
+# Archivos secretos
+.env
+*.env.local
+
+# Sistema operativo
 .DS_Store
+Thumbs.db
