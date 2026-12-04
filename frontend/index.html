@@ -6,33 +6,91 @@
     <title>Entorno Híbrido Lab</title>
     <style>
         body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #0f172a; color: #f8fafc; }
+        .form-box { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px solid #334155; }
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0 15px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
+        button { background: #10b981; color: #000; font-weight: bold; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background: #059669; }
         .card { background: #1e293b; border-left: 4px solid #10b981; padding: 15px; margin-bottom: 15px; border-radius: 6px; }
         .badge { background: #10b981; color: #000; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     </style>
 </head>
 <body>
     <h1>🚀 Entorno Híbrido en la Nube</h1>
-    <p>Datos cargados en tiempo real desde <strong>Render + Neon</strong>:</p>
+    <p>Conectado en tiempo real: <strong>GitHub + Render + Neon PostgreSQL</strong></p>
+
+    <div class="form-box">
+        <h3>➕ Agregar nuevo registro a Neon</h3>
+        <form id="formulario">
+            <input type="text" id="titulo" placeholder="Título del registro (ej. Prueba 1)" required>
+            <select id="estado">
+                <option value="Activo">Activo</option>
+                <option value="Completado">Completado</option>
+                <option value="Pendiente">Pendiente</option>
+            </select>
+            <textarea id="descripcion" rows="2" placeholder="Descripción..." required></textarea>
+            <button type="submit" id="btnGuardar">Guardar en Base de Datos</button>
+        </form>
+    </div>
+
     <div id="contenedor">Cargando datos del servidor...</div>
 
     <script>
-        fetch('https://onrender.com/api/registros')
-            .then(res => res.json())
-            .then(respuesta => {
-                const contenedor = document.getElementById('contenedor');
-                contenedor.innerHTML = '';
-                respuesta.datos.forEach(item => {
-                    contenedor.innerHTML += `
-                        <div class="card">
-                            <h3>${item.titulo} <span class="badge">${item.estado}</span></h3>
-                            <p>${item.descripcion}</p>
-                        </div>
-                    `;
+        const API_URL = 'https://onrender.com/api/registros';
+
+        function cargarDatos() {
+            fetch(API_URL)
+                .then(res => res.json())
+                .then(respuesta => {
+                    const contenedor = document.getElementById('contenedor');
+                    contenedor.innerHTML = '';
+                    if (!respuesta.datos || respuesta.datos.length === 0) {
+                        contenedor.innerHTML = '<p>No hay registros aún. ¡Agrega el primero arriba!</p>';
+                        return;
+                    }
+                    respuesta.datos.forEach(item => {
+                        contenedor.innerHTML += `
+                            <div class="card">
+                                <h3>${item.titulo} <span class="badge">${item.estado}</span></h3>
+                                <p>${item.descripcion}</p>
+                            </div>
+                        `;
+                    });
+                })
+                .catch(err => {
+                    document.getElementById('contenedor').innerHTML = '<p style="color:#ef4444;">Error conectando con el servidor. Espera 30 segundos si estaba durmiendo y recarga.</p>';
                 });
+        }
+
+        document.getElementById('formulario').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnGuardar');
+            btn.disabled = true;
+            btn.textContent = 'Guardando en Neon...';
+
+            const datos = {
+                titulo: document.getElementById('titulo').value,
+                estado: document.getElementById('estado').value,
+                descripcion: document.getElementById('descripcion').value
+            };
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
             })
-            .catch(err => {
-                document.getElementById('contenedor').innerHTML = '<p style="color:#ef4444;">Error conectando con el servidor. Espera 30 segundos si el servidor gratuito estaba durmiendo y recarga.</p>';
+            .then(res => res.json())
+            .then(() => {
+                document.getElementById('formulario').reset();
+                cargarDatos();
+            })
+            .catch(() => alert('Error al guardar en Neon'))
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = 'Guardar en Base de Datos';
             });
+        });
+
+        cargarDatos();
     </script>
 </body>
 </html>
