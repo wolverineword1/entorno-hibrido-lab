@@ -1,17 +1,39 @@
 ﻿import os
-from flask import Flask, jsonify
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
 
-app = Flask(__name__)
+load_dotenv()
+app = FastAPI()
 
-@app.route("/")
-def home():
-    db_status = "Configurada" if os.environ.get("DATABASE_URL") else "Pendiente (usando modo prueba)"
-    return jsonify({
-        "estado": "Activo",
-        "mensaje": "Servidor híbrido funcionando en Docker!",
-        "base_de_datos": db_status
-    })
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+def get_db_connection():
+    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+
+@app.get("/")
+def inicio():
+    return {"mensaje": "API del Entorno Hibrido funcionando en la nube"}
+
+@app.get("/api/registros")
+def obtener_registros():
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM registros_lab ORDER BY id DESC;")
+        datos = cur.fetchall()
+        cur.close()
+        conn.close()
+        return {"datos": datos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
